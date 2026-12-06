@@ -2,9 +2,13 @@
 
 import os
 import json
+import functools
+import http.server
 import shutil
 import subprocess
+import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -30,11 +34,36 @@ class InstallTest(unittest.TestCase):
             specify("init", str(root), "--integration", "copilot",
                     "--ignore-agent-tools", "--non-interactive")
             specify("extension", "add", "--dev", str(REPO / "extension"))
-            specify("preset", "add", "--dev", str(REPO / "preset"))
+            constitution = root / ".specify/memory/constitution.md"
+            original_constitution = "# Existing project constitution\n\nKeep this governance.\n"
+            constitution.write_text(original_constitution)
+            dev_package = Path(temp) / "preset-dev"
+            subprocess.run([sys.executable, str(REPO / "scripts/package_preset.py"),
+                            "--dir", str(dev_package)], check=True)
+            specify("preset", "add", "--dev", str(dev_package))
             specify("workflow", "add", str(REPO / "workflow"), "--dev")
-            for name in ("specify", "plan", "tasks"):
+
+            def check_constitution_installation():
+                self.assertEqual(constitution.read_text(), original_constitution)
+                skill = (root / ".github/skills/speckit-constitution/SKILL.md").read_text()
+                self.assertIn("Component-centric constitution guidance", skill)
+                self.assertIn(".specify/presets/component-centric/preset.yml", skill)
+                self.assertIn("self-contained project constitution", skill)
+                self.assertIn("scope, rationale and human decision", skill)
+                for name in ("cc-architecture.md", "engineering-quality.md", "ai-development.md"):
+                    relative = f".specify/presets/component-centric/principles/{name}"
+                    self.assertIn(relative, skill)
+                    self.assertEqual((root / relative).read_bytes(),
+                                     (REPO / "principles" / name).read_bytes())
+                self.assertEqual((root / ".specify/presets/component-centric/preset.yml").read_bytes(),
+                                 (REPO / "preset/preset.yml").read_bytes())
+
+            check_constitution_installation()
+            for name in ("constitution", "specify", "plan", "tasks"):
                 skill = root / ".github/skills" / f"speckit-{name}" / "SKILL.md"
-                self.assertIn("Component-centric guidance", skill.read_text())
+                guidance = ("Component-centric constitution guidance" if name == "constitution"
+                            else "Component-centric guidance")
+                self.assertIn(guidance, skill.read_text())
             self.assertTrue((root / ".github/skills/speckit-cc-architecture-impact/SKILL.md").is_file())
             self.assertIn("component-centric", specify("preset", "resolve", "spec-template"))
             self.assertIn("review-release", specify("workflow", "info", "component-feature"))
@@ -73,6 +102,22 @@ class InstallTest(unittest.TestCase):
             run = json.loads(result.stdout)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual((run["status"], run["current_step_id"]), ("failed", "check"))
+
+            archive = Path(temp) / "preset.zip"
+            subprocess.run([sys.executable, str(REPO / "scripts/package_preset.py"),
+                            "--zip", str(archive)], check=True)
+            specify("preset", "remove", "component-centric")
+            handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=temp)
+            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    specify("preset", "add", "--from",
+                            f"http://127.0.0.1:{server.server_port}/preset.zip")
+                finally:
+                    server.shutdown()
+                    thread.join()
+            check_constitution_installation()
 
 
 if __name__ == "__main__":

@@ -42,9 +42,9 @@ and review any merge/overwrite prompts. Then, from the project root:
 
 ```sh
 specify init --here --integration copilot
-specify extension add cc-architecture --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.1.0/extension.zip
-specify preset add --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.1.0/preset.zip
-specify workflow add component-feature --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.1.0/workflow.zip
+specify extension add cc-architecture --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.2.0/extension.zip
+specify preset add --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.2.0/preset.zip
+specify workflow add component-feature --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.2.0/workflow.zip
 ```
 
 Skip `specify init` if already initialized. The release includes `SHA256SUMS`
@@ -57,11 +57,47 @@ documented command syntax. The generic integration does not register preset
 command overrides. Inspect installed artifacts and review package code before
 running them.
 
-For development, clone the repository and use local directories instead:
-`specify extension add --dev /path/to/cc-spec-kit/extension`,
-`specify preset add --dev /path/to/cc-spec-kit/preset`, and
-`specify workflow add /path/to/cc-spec-kit/workflow --dev`. These commands
-copy files; they do not watch the clone.
+For development, clone the repository and build a preset directory at a path
+that does not yet exist. From the project root:
+
+```sh
+python3 /path/to/cc-spec-kit/scripts/package_preset.py --dir /tmp/cc-spec-kit-preset
+specify extension add --dev /path/to/cc-spec-kit/extension
+specify preset add --dev /tmp/cc-spec-kit-preset
+specify workflow add /path/to/cc-spec-kit/workflow --dev
+```
+
+The raw `preset/` directory alone lacks the root principles and must not be
+installed directly. These commands copy files; they do not watch the clone.
+
+## Project constitution
+
+The root [`principles/`](principles) directory is the authoritative source for
+the universal component architecture, engineering quality and AI development
+principles. The preset packages copies for use without a network connection.
+The appended `/speckit-constitution` guidance directs the agent to read the
+installed copies under `.specify/presets/component-centric/principles/`.
+Run it after installing the preset to create or review and update
+`.specify/memory/constitution.md` with the project team. It asks for a
+self-contained snapshot of the universal principles, the source and preset
+version, and the project's own constraints. Document any approved exception
+with its scope and rationale. Review the generated result: agent instructions
+alone cannot guarantee completeness or compliance.
+Installing the preset alone does **not** rewrite an existing constitution.
+An existing project constitution does not change automatically when a preset
+is upgraded; update it deliberately through the command and review. Retain
+project-specific governance and resolve conflicts explicitly. Adopt boundaries
+incrementally in existing systems; the guidance is not an enforcement mechanism.
+
+The project constitution describes principles and project constraints;
+`architecture/invariants.md` records system-specific properties. Component
+specs describe responsibilities, while contracts describe external promises.
+
+For a future release, build the preset archive from the same authoritative
+files with `python3 scripts/package_preset.py --zip /tmp/preset.zip` (the output
+must not exist). Do not zip `preset/` alone. Set a distinct preset version for
+each release; development builds may change without a version change, so record
+the source revision separately when reproducibility matters.
 
 ## Adopt incrementally
 
@@ -126,7 +162,7 @@ deleted merely to obtain a pass.
 
 ## Deliver a feature
 
-In Copilot chat, use `/speckit-constitution` once, then:
+In Copilot chat, create or update the constitution as described above, then:
 
 1. `/speckit-specify` for the feature and `/speckit-cc-architecture-impact`
    to create its impact file. Use `/speckit-cc-architecture-discover` and
@@ -170,9 +206,10 @@ python3 extension/scripts/check.py --root examples/cart --impact specs/001-cart-
 python3 tests/test_install.py  # requires specify 1.4.8 on PATH
 ```
 
-The install smoke test initializes a temporary project, checks copied packages
-and rendered Copilot skills, and exercises workflow gates and the checker with
-a stub agent. It does not invoke a real AI agent. Relevant
+The install smoke test initializes a temporary project, checks development and
+ZIP installs and rendered Copilot skills, and exercises workflow gates and the
+checker with a stub agent. It does not invoke a real AI agent or verify an
+AI-generated constitution. Relevant
 upstream references: [preset authoring](https://github.com/github/spec-kit/blob/v1.4.8/docs/presets/developing.md),
 [extensions](https://github.com/github/spec-kit/blob/v1.4.8/docs/extensions/developing.md),
 and [workflows](https://github.com/github/spec-kit/blob/v1.4.8/docs/workflows/developing.md).

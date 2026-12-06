@@ -2,7 +2,7 @@ schema_version: "1.0"
 extension:
   id: "cc-architecture"
   name: "Component architecture"
-  version: "0.1.0"
+  version: "0.2.0"
   description: "Component discovery, design, impact and verification"
   repository: "https://github.com/jiaju-yang/cc-spec-kit"
 requires:
