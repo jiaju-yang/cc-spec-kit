@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test checker and feature
+        run: |
+          python -m unittest discover -s tests -p 'test_check.py' -v
+          python -m unittest discover -s examples/cart/tests -v
+          python extension/scripts/check.py --root examples/cart --impact specs/001-cart-total/impact.json
+      - uses: astral-sh/setup-uv@v5
+      - name: Install Spec Kit
+        run: uv tool install --from 'git+https://github.com/github/spec-kit.git@v1.4.8' specify-cli
+      - name: Check package installation and composition
+        run: python tests/test_install.py

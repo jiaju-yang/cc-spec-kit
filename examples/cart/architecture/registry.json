@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "invariants": "architecture/invariants.md",
+  "components": [
+    {
+      "id": "cart",
+      "path": "src/cart",
+      "spec": "architecture/components/cart/spec.md",
+      "contract": "architecture/components/cart/contract.md",
+      "dependencies": []
+    }
+  ],
+  "dependency_policy": {
+    "allowed": {
+      "cart": []
+    }
+  }
+}

@@ -1,0 +1,23 @@
+schema_version: "1.0"
+extension:
+  id: "cc-architecture"
+  name: "Component architecture"
+  version: "0.1.0"
+  description: "Component discovery, design, impact and verification"
+  repository: "https://github.com/jiaju-yang/cc-spec-kit"
+requires:
+  speckit_version: ">=1.4.8,<2"
+provides:
+  commands:
+    - name: "speckit.cc-architecture.discover"
+      file: "commands/discover.md"
+      description: "Discover component boundaries"
+    - name: "speckit.cc-architecture.design"
+      file: "commands/design.md"
+      description: "Design or revise a component"
+    - name: "speckit.cc-architecture.impact"
+      file: "commands/impact.md"
+      description: "Record feature impact"
+    - name: "speckit.cc-architecture.verify"
+      file: "commands/verify.md"
+      description: "Verify component architecture evidence"

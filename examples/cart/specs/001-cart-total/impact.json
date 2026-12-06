@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "feature": "001-cart-total",
+  "summary": "Introduce a cart total with validated line items.",
+  "components": [
+    {
+      "id": "cart",
+      "change": "Implement the cart total contract.",
+      "evidence": [
+        "src/cart/__init__.py",
+        "tests/test_cart.py"
+      ]
+    }
+  ],
+  "unknowns": []
+}
