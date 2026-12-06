@@ -11,7 +11,7 @@ workflow connects them with human review gates.
 Early prototype, tested locally with Specify CLI **1.4.8**, Python 3.11 and
 Copilot's skills layout on macOS. The example is a hand-built, working feature
 slice, not evidence that an agent ran the full workflow. The package is not
-published to a Spec Kit catalog or release; install from a reviewed clone.
+published to a Spec Kit catalog.
 Other Spec Kit versions, operating systems, agents and automated AI workflow
 dispatch have not been verified. CI configuration is provided but has not
 necessarily run on GitHub. Preset composition and rendered command skills were
@@ -29,13 +29,11 @@ high-risk approvals; the AI supplies implementation and evidence.
 ## Install
 
 Prerequisites: Git, Python 3.11+, [uv](https://docs.astral.sh/uv/), and a
-supported coding agent. Install the tested upstream CLI, review this repository,
-and clone it outside your target project:
+supported coding agent. Install the tested upstream CLI and review this
+repository and the release assets before installing:
 
 ```sh
 uv tool install --from 'git+https://github.com/github/spec-kit.git@v1.4.8' specify-cli
-git clone https://github.com/jiaju-yang/cc-spec-kit.git
-CC_KIT="$(pwd)/cc-spec-kit"
 ```
 
 In a new directory, initialize Spec Kit; for an existing project consult the
@@ -44,18 +42,26 @@ and review any merge/overwrite prompts. Then, from the project root:
 
 ```sh
 specify init --here --integration copilot
-specify extension add --dev "$CC_KIT/extension"
-specify preset add --dev "$CC_KIT/preset"
-specify workflow add "$CC_KIT/workflow" --dev
+specify extension add cc-architecture --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.1.0/extension.zip
+specify preset add --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.1.0/preset.zip
+specify workflow add component-feature --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.1.0/workflow.zip
 ```
 
-Skip `specify init` if already initialized. `--dev` copies files, it does not
-watch the clone; follow upstream removal/update instructions to upgrade.
+Skip `specify init` if already initialized. The release includes `SHA256SUMS`
+for independent integrity checks; direct URL installs do not consult a catalog
+or verify these hashes automatically. Follow upstream removal/update
+instructions to upgrade.
 Install the extension before the preset; its dependency is advisory in Spec
 Kit, not automatically installed. In other agent integrations use their
 documented command syntax. The generic integration does not register preset
 command overrides. Inspect installed artifacts and review package code before
 running them.
+
+For development, clone the repository and use local directories instead:
+`specify extension add --dev /path/to/cc-spec-kit/extension`,
+`specify preset add --dev /path/to/cc-spec-kit/preset`, and
+`specify workflow add /path/to/cc-spec-kit/workflow --dev`. These commands
+copy files; they do not watch the clone.
 
 ## Adopt incrementally
 
