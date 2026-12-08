@@ -14,8 +14,11 @@ jobs:
       - name: Test checker and feature
         run: |
           python -m unittest discover -s tests -p 'test_check.py' -v
+          python -m unittest discover -s tests -p 'test_architecture_workflow.py' -v
+          python -m unittest discover -s tests -p 'test_checker_hardening.py' -v
+          python -m unittest discover -s tests -p 'test_package.py' -v
           python -m unittest discover -s examples/cart/tests -v
-          python extension/scripts/check.py --root examples/cart --impact specs/001-cart-total/impact.json
+          python extension/scripts/check.py --root examples/cart --impact specs/002-cart-discount/impact.json --principles principles
       - uses: astral-sh/setup-uv@v5
       - name: Install Spec Kit
         run: uv tool install --from 'git+https://github.com/github/spec-kit.git@v1.4.8' specify-cli

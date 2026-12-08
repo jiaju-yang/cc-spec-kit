@@ -1,35 +1,23 @@
 import json
-import shutil
-import subprocess
-import sys
-import tempfile
 import unittest
-from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
-CHECKER = REPO / "extension/scripts/check.py"
-EXAMPLE = REPO / "examples/cart"
+from support import IMPACT, WorkflowCase
 
 
-class CheckTests(unittest.TestCase):
+class CheckTests(WorkflowCase):
+    """Registry, impact and path diagnostics; the complete example feature is the passing baseline."""
+
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name) / "project"
-        shutil.copytree(EXAMPLE, self.root, ignore=shutil.ignore_patterns("__pycache__"))
-        self.registry_path = self.root / "architecture/registry.json"
-        self.impact_path = self.root / "specs/001-cart-total/impact.json"
+        super().setUp()
+        self.registry_path = self.project.root / "architecture/registry.json"
+        self.impact_path = self.project.root / IMPACT
         self.registry = json.loads(self.registry_path.read_text())
         self.impact = json.loads(self.impact_path.read_text())
 
     def run_check(self, valid, diagnostic):
         self.registry_path.write_text(json.dumps(self.registry))
         self.impact_path.write_text(json.dumps(self.impact))
-        result = subprocess.run(
-            [sys.executable, str(CHECKER), "--root", str(self.root),
-             "--impact", "specs/001-cart-total/impact.json"],
-            text=True, capture_output=True,
-        )
+        result = self.project.check()
         self.assertEqual(result.returncode == 0, valid, result.stderr)
         self.assertIn(diagnostic, result.stdout + result.stderr)
 
@@ -66,17 +54,28 @@ class CheckTests(unittest.TestCase):
     def test_paths_cannot_escape(self):
         self.impact["components"][0]["evidence"] = ["../outside"]
         self.run_check(False, "project-relative")
-        (self.root / "escape").symlink_to(self.root.parent, target_is_directory=True)
+        (self.project.root / "escape").symlink_to(self.project.root.parent, target_is_directory=True)
         self.registry["components"][0]["path"] = "escape"
         self.impact["components"][0]["evidence"] = ["tests/test_cart.py"]
         self.run_check(False, "escapes project root")
 
     def test_malformed_json_is_an_error(self):
         self.registry_path.write_text('{"version":1,"version":1}')
-        result = subprocess.run(
-            [sys.executable, str(CHECKER), "--root", str(self.root),
-             "--impact", "specs/001-cart-total/impact.json"],
-            text=True, capture_output=True,
-        )
+        result = self.project.check()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("duplicate JSON key", result.stderr)
+
+    def test_planned_components_may_lack_their_directory_until_verify(self):
+        self.registry["components"][1]["status"] = "planned"
+        self.registry["components"][1]["path"] = "src/not-yet"
+        self.registry_path.write_text(json.dumps(self.registry))
+        self.assertPasses(self.project.check("tasks"))
+        self.assertFails(self.project.check("verify"), "still planned")
+
+    def test_forbidden_dependencies_cannot_be_declared_or_allowed(self):
+        self.registry["components"][1]["dependencies"] = ["cart"]
+        self.run_check(False, "is not allowed")
+        self.registry["dependency_policy"]["allowed"]["pricing"] = ["cart"]
+        self.run_check(False, "dependency pricing -> cart is forbidden")
+        self.registry["components"][1]["dependencies"] = []
+        self.run_check(False, "both allowed and forbidden")

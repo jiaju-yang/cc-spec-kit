@@ -1,3 +1,6 @@
+import pricing
+
+
 def total(lines):
     result = 0
     for price, quantity in lines:
@@ -5,3 +8,8 @@ def total(lines):
             raise ValueError("price must be non-negative and quantity must be positive integers")
         result += price * quantity
     return result
+
+
+def total_with_discount(lines, code):
+    subtotal = total(lines)
+    return subtotal - pricing.discount(subtotal, code)

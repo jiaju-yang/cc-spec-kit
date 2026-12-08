@@ -2,8 +2,8 @@ schema_version: "1.0"
 workflow:
   id: "component-feature"
   name: "Component-centric feature"
-  version: "0.2.0"
-  description: "Feature delivery with component impact and human reviews"
+  version: "0.3.0"
+  description: "Feature delivery with mandatory component design, an architecture gate and human reviews"
 requires:
   speckit_version: ">=1.4.8"
 inputs:
@@ -19,6 +19,9 @@ inputs:
     type: string
     default: "auto"
   spec_verdict:
+    type: string
+    default: ""
+  architecture_verdict:
     type: string
     default: ""
   plan_verdict:
@@ -44,15 +47,38 @@ steps:
     message: "Review feature scope, component impact and unresolved decisions."
     options: [approve, reject]
     on_reject: abort
+  - id: design
+    command: speckit.cc-architecture.design
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "Stage A for the feature: {{ inputs.spec }}. Impact file: {{ inputs.impact }}"
+  - id: check-architecture
+    type: shell
+    strict: true
+    env:
+      CC_IMPACT: "{{ inputs.impact }}"
+    run: 'python3 .specify/extensions/cc-architecture/scripts/check.py --root . --impact "$CC_IMPACT" --phase architecture'
+  - id: review-architecture
+    type: gate
+    verdict_input: architecture_verdict
+    message: "Review components, contracts, dependencies, invariants and the Architecture Review Gate before technical design."
+    options: [approve, reject]
+    on_reject: abort
   - id: plan
     command: speckit.plan
     integration: "{{ inputs.integration }}"
     input:
-      args: "{{ inputs.spec }}"
+      args: "A human approved the architecture at workflow gate review-architecture. Perform Stage B for the feature: {{ inputs.spec }}"
+  - id: check-plan
+    type: shell
+    strict: true
+    env:
+      CC_IMPACT: "{{ inputs.impact }}"
+    run: 'python3 .specify/extensions/cc-architecture/scripts/check.py --root . --impact "$CC_IMPACT" --phase plan'
   - id: review-plan
     type: gate
     verdict_input: plan_verdict
-    message: "Review boundaries, contracts, risks and migration before implementation."
+    message: "Review the technical design, risks and migration against the approved architecture before implementation."
     options: [approve, reject]
     on_reject: abort
   - id: tasks
@@ -60,6 +86,12 @@ steps:
     integration: "{{ inputs.integration }}"
     input:
       args: "{{ inputs.spec }}"
+  - id: check-tasks
+    type: shell
+    strict: true
+    env:
+      CC_IMPACT: "{{ inputs.impact }}"
+    run: 'python3 .specify/extensions/cc-architecture/scripts/check.py --root . --impact "$CC_IMPACT" --phase tasks'
   - id: implement
     command: speckit.implement
     integration: "{{ inputs.integration }}"
@@ -69,7 +101,7 @@ steps:
     command: speckit.cc-architecture.verify
     integration: "{{ inputs.integration }}"
     input:
-      args: "Impact file: {{ inputs.impact }}"
+      args: "Phase: verify. Impact file: {{ inputs.impact }}"
   - id: check
     type: shell
     strict: true
