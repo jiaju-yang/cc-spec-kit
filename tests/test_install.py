@@ -59,15 +59,37 @@ class InstallTest(unittest.TestCase):
                                  (REPO / "preset/preset.yml").read_bytes())
 
             check_constitution_installation()
-            for name in ("constitution", "specify", "plan", "tasks"):
-                skill = root / ".github/skills" / f"speckit-{name}" / "SKILL.md"
+            skills = root / ".github/skills"
+            for name in ("constitution", "specify", "plan", "tasks", "implement", "checklist"):
                 guidance = ("Component-centric constitution guidance" if name == "constitution"
                             else "Component-centric guidance")
-                self.assertIn(guidance, skill.read_text())
-            self.assertTrue((root / ".github/skills/speckit-cc-architecture-impact/SKILL.md").is_file())
+                self.assertIn(guidance, (skills / f"speckit-{name}/SKILL.md").read_text())
+            # Wrapped commands keep the upstream instructions and put the mandatory component workflow first.
+            for name, upstream, workflow_heading in (
+                    ("plan", "Mandatory Post-Execution Hooks", "Component-centric plan workflow (mandatory)"),
+                    ("tasks", "Task Generation Rules", "Component-centric tasks workflow (mandatory)"),
+                    ("implement", "Check checklists status",
+                     "Component-centric implementation workflow (mandatory)"),
+                    ("checklist", "Checklist Purpose", "Component-centric checklist workflow")):
+                skill = (skills / f"speckit-{name}/SKILL.md").read_text()
+                self.assertNotIn("{CORE_TEMPLATE}", skill)
+                self.assertIn(upstream, skill)
+                self.assertLess(skill.index(workflow_heading), skill.index(upstream))
+            plan = (skills / "speckit-plan/SKILL.md").read_text()
+            self.assertIn("Architecture Review Gate", plan)
+            self.assertLess(plan.index("Stage A"), plan.index("Stage B"))
+            for name in ("design", "impact", "discover", "verify"):
+                self.assertTrue((skills / f"speckit-cc-architecture-{name}/SKILL.md").is_file())
             self.assertIn("component-centric", specify("preset", "resolve", "spec-template"))
-            self.assertIn("review-release", specify("workflow", "info", "component-feature"))
-            self.assertTrue((root / ".specify/extensions/cc-architecture/scripts/check.py").is_file())
+            self.assertIn("component-centric", specify("preset", "resolve", "plan-template"))
+            info = specify("workflow", "info", "component-feature")
+            for step in ("review-architecture", "review-release"):
+                self.assertIn(step, info)
+            extension = root / ".specify/extensions/cc-architecture"
+            for path in ("scripts/check.py", "scripts/checklist.py", "templates/architecture.md",
+                         "templates/component-spec.md", "templates/component-contract.md",
+                         "templates/invariants.md"):
+                self.assertTrue((extension / path).is_file(), path)
 
             for name in ("architecture", "specs", "src", "tests"):
                 shutil.copytree(REPO / "examples/cart" / name, root / name,
@@ -77,11 +99,12 @@ class InstallTest(unittest.TestCase):
             stub.write_text("#!/bin/sh\nprintf 'stub agent\\n'\n")
             stub.chmod(0o755)
             run = json.loads(specify("workflow", "run", "component-feature",
-                                     "-i", "spec=Cart total",
-                                     "-i", "impact=specs/001-cart-total/impact.json",
+                                     "-i", "spec=Cart discount",
+                                     "-i", "impact=specs/002-cart-discount/impact.json",
                                      "--json"))
             self.assertEqual((run["status"], run["current_step_id"]), ("paused", "review-spec"))
-            for verdict, next_step in (("spec_verdict", "review-plan"),
+            for verdict, next_step in (("spec_verdict", "review-architecture"),
+                                       ("architecture_verdict", "review-plan"),
                                        ("plan_verdict", "review-release")):
                 run = json.loads(specify("workflow", "resume", run["run_id"],
                                          "-i", f"{verdict}=approve", "--json"))
@@ -94,14 +117,15 @@ class InstallTest(unittest.TestCase):
             env["PATH"] = str(stub.parent) + os.pathsep + env["PATH"]
             result = subprocess.run(
                 [os.environ.get("SPECIFY", "specify"), "workflow", "run",
-                 "component-feature", "-i", "spec=Cart total",
-                 "-i", "impact=specs/001-cart-total/missing.json",
-                 "-i", "spec_verdict=approve", "-i", "plan_verdict=approve", "--json"],
+                 "component-feature", "-i", "spec=Cart discount",
+                 "-i", "impact=specs/002-cart-discount/missing.json",
+                 "-i", "spec_verdict=approve", "-i", "architecture_verdict=approve",
+                 "-i", "plan_verdict=approve", "--json"],
                 cwd=root, env=env, text=True, capture_output=True,
             )
             run = json.loads(result.stdout)
             self.assertNotEqual(result.returncode, 0)
-            self.assertEqual((run["status"], run["current_step_id"]), ("failed", "check"))
+            self.assertEqual((run["status"], run["current_step_id"]), ("failed", "check-architecture"))
 
             archive = Path(temp) / "preset.zip"
             subprocess.run([sys.executable, str(REPO / "scripts/package_preset.py"),

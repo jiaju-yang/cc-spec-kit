@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "feature": "002-cart-discount",
+  "summary": "Apply percentage discount codes to the cart total.",
+  "components": [
+    {
+      "id": "cart",
+      "change": "Add total_with_discount, which combines the cart total with the discount pricing grants.",
+      "evidence": [
+        "src/cart/__init__.py",
+        "tests/test_cart_discount.py",
+        "tests/test_cart_pricing.py"
+      ]
+    },
+    {
+      "id": "pricing",
+      "change": "Introduce the pricing component with the discount contract.",
+      "evidence": [
+        "src/pricing/__init__.py",
+        "tests/test_pricing.py"
+      ]
+    }
+  ],
+  "unknowns": []
+}

@@ -7,12 +7,23 @@
       "path": "src/cart",
       "spec": "architecture/components/cart/spec.md",
       "contract": "architecture/components/cart/contract.md",
+      "dependencies": ["pricing"]
+    },
+    {
+      "id": "pricing",
+      "path": "src/pricing",
+      "spec": "architecture/components/pricing/spec.md",
+      "contract": "architecture/components/pricing/contract.md",
       "dependencies": []
     }
   ],
   "dependency_policy": {
     "allowed": {
-      "cart": []
+      "cart": ["pricing"],
+      "pricing": []
+    },
+    "forbidden": {
+      "pricing": ["cart"]
     }
   }
 }
