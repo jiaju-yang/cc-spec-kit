@@ -2,7 +2,7 @@ schema_version: "1.0"
 workflow:
   id: "component-feature"
   name: "Component-centric feature"
-  version: "0.3.0"
+  version: "0.4.0"
   description: "Feature delivery with mandatory component design, an architecture gate and human reviews"
 requires:
   speckit_version: ">=1.4.8"

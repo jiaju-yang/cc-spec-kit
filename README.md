@@ -49,9 +49,9 @@ and review any merge/overwrite prompts. Then, from the project root:
 
 ```sh
 specify init --here --integration copilot
-specify extension add cc-architecture --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.3.0/extension.zip
-specify preset add --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.3.0/preset.zip
-specify workflow add component-feature --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.3.0/workflow.zip
+specify extension add cc-architecture --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.4.0/extension.zip
+specify preset add --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.4.0/preset.zip
+specify workflow add component-feature --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.4.0/workflow.zip
 ```
 
 Skip `specify init` if already initialized. The release includes `SHA256SUMS`
@@ -348,6 +348,23 @@ modify project files and invoke an agent; inspect it first. It does not run
 project-specific test commands automatically. The included shell steps use
 `python3` and POSIX shell syntax.
 
+## Planning a change after delivery
+
+With the extension and preset installed, invoke the Copilot skill with a feature
+path and the desired outcome, for example:
+
+```text
+/speckit-change specs/002-cart-discount/ Cap the discount at 20% and specify rounding.
+```
+
+The skill compares the request with the current spec and implementation. A bug
+fix keeps the requirement intact and adds regression work. An enhancement revises
+the existing artifacts. An independent feature gets its own directory. All routes
+stay on the current branch and stop before coding. Resume with the same request
+after resolving a question or recording the required architecture approval.
+Review the reported task delta, then run `/speckit-analyze`, `/speckit-implement`
+and `/speckit-converge` against the reported feature.
+
 ## Changing approved architecture
 
 A new requirement may introduce a component, a changed requirement may alter a
@@ -452,6 +469,11 @@ Relevant upstream references: [preset authoring](https://github.com/github/spec-
 [extensions](https://github.com/github/spec-kit/blob/v1.4.8/docs/extensions/developing.md),
 and [workflows](https://github.com/github/spec-kit/blob/v1.4.8/docs/workflows/developing.md).
 
+## Upgrading from 0.3.0
+
+Install the 0.4.0 preset to add `/speckit-change` for incremental planning.
+Existing feature directories and component registries need no migration.
+
 ## Upgrading from 0.2.0
 
 - The preset now wraps `speckit.plan`, `speckit.tasks`, `speckit.implement` and
@@ -463,8 +485,6 @@ and [workflows](https://github.com/github/spec-kit/blob/v1.4.8/docs/workflows/de
   `invariants.md` needs `INV-###` entries. Existing registries stay valid.
 - The workflow gains `design`, `check-architecture`, `review-architecture`,
   `check-plan` and `check-tasks` steps and an `architecture_verdict` input.
-- Release assets for 0.3.0 have to be built and published (see above); the
-  install URLs refer to them.
 
 ## Design decisions and known limits
 

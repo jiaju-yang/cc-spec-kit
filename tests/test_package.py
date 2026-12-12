@@ -89,7 +89,7 @@ class ManifestTests(unittest.TestCase):
     def test_every_lifecycle_command_is_extended_without_a_new_architecture_command(self):
         names = {item["name"] for item in contributions() if item["type"] == "command"}
         self.assertEqual(names, {f"speckit.{name}" for name in
-                                 ("constitution", "specify", "plan", "tasks", "implement", "checklist")})
+                                 ("constitution", "specify", "plan", "tasks", "implement", "checklist", "change")})
         commands, files = extension_commands()
         self.assertEqual(sorted(commands), [f"speckit.cc-architecture.{name}" for name in
                                             ("design", "discover", "impact", "verify")])

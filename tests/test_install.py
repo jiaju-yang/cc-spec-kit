@@ -80,6 +80,11 @@ class InstallTest(unittest.TestCase):
             self.assertLess(plan.index("Stage A"), plan.index("Stage B"))
             for name in ("design", "impact", "discover", "verify"):
                 self.assertTrue((skills / f"speckit-cc-architecture-{name}/SKILL.md").is_file())
+            change = (skills / "speckit-change/SKILL.md").read_text()
+            self.assertFalse((skills / "speckit-cc-architecture-change").exists())
+            self.assertNotIn("__SPECKIT_COMMAND_", change)
+            for stage in ("specify", "clarify", "plan", "checklist", "tasks", "analyze"):
+                self.assertIn(f"speckit-{stage}", change)
             self.assertIn("component-centric", specify("preset", "resolve", "spec-template"))
             self.assertIn("component-centric", specify("preset", "resolve", "plan-template"))
             info = specify("workflow", "info", "component-feature")
