@@ -15,7 +15,7 @@ switch branches, stash, reset, or initialize over the project.
 ## Assess before writing
 
 1. Inspect `git status --short --untracked-files=all`, `specify version`,
-   `specify self check`, `specify integration list` and installed manifests under
+   `specify bundle list`, `specify self check`, `specify integration list` and installed manifests under
    `.specify/`. Identify the active integration, other installed integrations, sources,
    preset priorities, enabled state, versions and local overrides. Include ignored files
    under managed paths. Keep unrelated integrations and packages unchanged.
@@ -50,6 +50,16 @@ switch branches, stash, reset, or initialize over the project.
   matches a clean reproduction of the old installation byte for byte, the backup is
   complete and the same retry plus preset reapplication passed in rehearsal.
   Otherwise stop and report the conflicting paths. Never use `init --force`.
+- For a registered cc-spec-kit bundle, inspect its recorded ownership first.
+  Prefer `specify bundle update cc-spec-kit` only when an install-allowed catalog
+  resolves the target and rehearsal confirms all three packages actually update.
+  Skip individual updates on success. A local ZIP registers preinstalled dependencies.
+  For those, stage the verified target bundle ZIP and use its extracted extension,
+  preset (already includes principles) and workflow directories with the local
+  --dev forms of the commands below. After aligning versions, run
+  `specify bundle install <zip-path> --offline` to refresh registration. Check
+  `specify bundle list` and all three installed versions. Never assume removing
+  the bundle removes preinstalled dependencies.
 - Update only installed packages. For catalog installations use targeted updates
   (`specify extension update cc-architecture`, `specify workflow update component-feature`)
   only if they resolve to the selected release. For GitHub ZIP installations, obtain extension.zip,

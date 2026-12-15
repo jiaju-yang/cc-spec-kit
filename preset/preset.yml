@@ -2,7 +2,7 @@ schema_version: "1.0"
 preset:
   id: "component-centric"
   name: "Component-centric SDD"
-  version: "0.4.0"
+  version: "0.5.0"
   description: "Adds component architecture, an architecture gate and traceable tasks to feature delivery"
   repository: "https://github.com/jiaju-yang/cc-spec-kit"
 requires:

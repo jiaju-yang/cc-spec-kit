@@ -12,18 +12,9 @@ connects them with human review gates.
 ## Status and boundaries
 
 Early prototype, tested locally with Specify CLI **1.4.8**, Python 3.11 and
-Copilot's skills layout. The example is a hand-built, working feature slice, not
-evidence that an agent ran the full workflow; the approval recorded in it is an
-explicit illustrative stamp, not a real review. The package is not published to
-a Spec Kit catalog. Other Spec Kit versions, operating systems, agents and
-automated AI workflow dispatch have not been verified. CI configuration is
-provided but has not necessarily run on GitHub. The 0.3 changes are covered by
-the unit, scenario and static tests below; the install smoke test
-(`tests/test_install.py`, which needs Specify CLI 1.4.8) was updated for them but
-has not been run against the CLI. Generation of a real feature from the composed
-templates by an agent has not been verified either: the upstream feature
-generator uses shell indirect expansion, which the test environment does not
-execute.
+Codex and Copilot skill layouts. This package is not published to a Spec Kit
+catalog. The cart example is hand-built. Its approval is illustrative. Tests
+use a stub agent and do not establish end-to-end AI behavior.
 
 Instructions and human reviews are **advisory**; the checker is deterministic
 but narrow. It verifies the declared structure, consistency and traceability
@@ -43,26 +34,65 @@ repository and the release assets before installing:
 uv tool install --from 'git+https://github.com/github/spec-kit.git@v1.4.8' specify-cli
 ```
 
-In a new directory, initialize Spec Kit; for an existing project consult the
-[upstream existing-project guide](https://github.github.io/spec-kit/how-to/existing-projects.html)
-and review any merge/overwrite prompts. Then, from the project root:
+### Recommended installation
+
+[v0.5.0 release](https://github.com/jiaju-yang/cc-spec-kit/releases/tag/v0.5.0)
+includes a single executable ZIP containing the architecture extension, the
+component-centric preset and the component-feature workflow. It also installs
+`/speckit-change` and `/speckit-upgrade`.
+
+Run the following in the **target project directory** on macOS or Linux.
+The installer uses the current directory and leaves the ZIP outside the project.
+The checksum check must pass before Python runs the installer.
 
 ```sh
-specify init --here --integration copilot
-specify extension add cc-architecture --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.4.0/extension.zip
-specify preset add --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.4.0/preset.zip
-specify workflow add component-feature --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.4.0/workflow.zip
+(
+  set -eu
+  BASE=https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.5.0
+  ZIP=cc-spec-kit-0.5.0.zip
+  DEST=$(mktemp -d)
+  curl -fsSL "$BASE/$ZIP" -o "$DEST/$ZIP"
+  curl -fsSL "$BASE/SHA256SUMS" -o "$DEST/SHA256SUMS"
+  (cd "$DEST" && grep '  cc-spec-kit-0[.]5[.]0[.]zip$' SHA256SUMS | shasum -a 256 -c -)
+  python3 "$DEST/$ZIP" --integration codex
+  specify bundle list
+)
 ```
 
-Skip `specify init` if already initialized. The release includes `SHA256SUMS`
-for independent integrity checks; direct URL installs do not consult a catalog
-or verify these hashes automatically. Follow upstream removal/update
-instructions to upgrade.
-Install the extension before the preset; its dependency is advisory in Spec
-Kit, not automatically installed. In other agent integrations use their
-documented command syntax. The generic integration does not register preset
-command overrides. Inspect installed artifacts and review package code before
-running them.
+Look for `cc-spec-kit v0.5.0` with three components. Run
+`specify workflow info component-feature` to inspect the review gates.
+
+To build from source, run `python3 scripts/package_bundle.py` in this repository.
+Then change to the target project and run
+`python3 /path/to/cc-spec-kit/dist/cc-spec-kit-0.5.0.zip --integration codex`.
+
+Use `--integration copilot` for Copilot. Omitting the flag keeps the project's
+active integration or defaults to Codex for new projects. Install the agent
+separately. For nonempty, uninitialized directories review the CLI merge prompt.
+The installer never forces initialization. Back up customized skills before
+installing. The installer refuses a differing package and can resume after
+partial installation. It does not roll back earlier steps automatically.
+
+Specify 1.4.8 resolves bundle dependencies through built-ins, installed packages
+or catalogs. A bare `specify bundle install` cannot fetch these unpublished
+components from the ZIP. Its Python entry point installs the embedded packages
+locally, then registers the manifest offline. The final message “0 added, 3
+already present” is expected. Specify records these as required dependencies,
+so removing the bundle leaves all three installed. For a release, verify the
+ZIP against SHA256SUMS before running it.
+
+### Individual packages
+
+For separate installs, initialize Spec Kit first. Use all packages from
+the same release. The workflow is
+optional for manual delivery. Install the extension before the preset.
+
+```sh
+BASE=https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.5.0
+specify extension add cc-architecture --from "$BASE/extension.zip"
+specify preset add --from "$BASE/preset.zip"
+specify workflow add component-feature --from "$BASE/workflow.zip"
+```
 
 For development, clone the repository and build a preset directory at a path
 that does not yet exist. From the project root:
@@ -79,11 +109,18 @@ installed directly. These commands copy files; they do not watch the clone.
 
 ## Upgrade an existing project
 
-The development preset adds `/speckit-upgrade`. To bootstrap from v0.4.0,
-build the development preset as above, review local overrides and back up the
-installed preset. From the consumer project run
-`specify preset update component-centric --dev /tmp/cc-spec-kit-preset`
-with the existing `--priority` if customized.
+The ZIP installer stops when it finds a different package version. For a v0.4.0
+project, back up the installed packages and generated skills, review local edits,
+then install the new preset to make `/speckit-upgrade` available. Preserve the
+existing `--priority` if customized.
+
+```sh
+specify preset update component-centric --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.5.0/preset.zip
+```
+
+Run the checks below in your coding agent. Align the extension and workflow
+to the same release before registering the bundle. Catalog updates require an
+install-allowed catalog. A local ZIP install does not configure one.
 
 - `/speckit-upgrade` or `/speckit-upgrade --check` reports available versions,
   compatibility, local edits and architecture checks without applying changes.
@@ -512,5 +549,4 @@ Existing feature directories and component registries need no migration.
   pull request. Preset `wrap` composition and the `{CORE_TEMPLATE}` placeholder
   rely on Spec Kit 1.4.8 behavior. Mandatory extension hooks are deliberately
   not used because they would execute commands automatically.
-- Not verified: agent behavior on real features, other Spec Kit versions, and
-  the install smoke test against the CLI for these changes.
+- Not verified: agent behavior on real features, other Spec Kit versions and remote release publication.

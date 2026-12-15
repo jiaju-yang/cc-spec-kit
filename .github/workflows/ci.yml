@@ -24,3 +24,36 @@ jobs:
         run: uv tool install --from 'git+https://github.com/github/spec-kit.git@v1.4.8' specify-cli
       - name: Check package installation and composition
         run: python tests/test_install.py
+      - name: Build and verify self-contained bundle
+        run: |
+          python scripts/package_bundle.py
+          python tests/test_bundle.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cc-spec-kit
+          path: dist/cc-spec-kit-*.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cc-spec-kit
+          path: dist
+      - name: Publish matching bundle and individual packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f "dist/cc-spec-kit-${GITHUB_REF_NAME#v}.zip"
+          python3 scripts/package_preset.py --zip dist/preset.zip
+          zip -qr dist/extension.zip extension
+          zip -qr dist/workflow.zip workflow
+          cd dist
+          sha256sum *.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes *.zip SHA256SUMS
