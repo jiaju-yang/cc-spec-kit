@@ -51,3 +51,7 @@ provides:
       name: "speckit.change"
       file: "commands/change.md"
       strategy: "replace"
+    - type: "command"
+      name: "speckit.upgrade"
+      file: "commands/upgrade.md"
+      strategy: "replace"

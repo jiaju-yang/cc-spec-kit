@@ -77,6 +77,21 @@ specify workflow add /path/to/cc-spec-kit/workflow --dev
 The raw `preset/` directory alone lacks the root principles and must not be
 installed directly. These commands copy files; they do not watch the clone.
 
+## Upgrade an existing project
+
+The development preset adds `/speckit-upgrade`. To bootstrap from v0.4.0,
+build the development preset as above, review local overrides and back up the
+installed preset. From the consumer project run
+`specify preset update component-centric --dev /tmp/cc-spec-kit-preset`
+with the existing `--priority` if customized.
+
+- `/speckit-upgrade` or `/speckit-upgrade --check` reports available versions,
+  compatibility, local edits and architecture checks without applying changes.
+- `/speckit-upgrade --apply` also upgrades the shared Specify CLI when needed,
+  refreshes the active integration and updates installed cc-spec-kit packages.
+  The agent backs up affected files and checks generated overrides before replacing
+  them. Unresolved conflicts stop the upgrade.
+
 ## Project constitution
 
 The root [`principles/`](principles) directory is the authoritative source for

@@ -10,12 +10,48 @@ import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 
 
 class InstallTest(unittest.TestCase):
+    def test_codex_upgrade_from_preset_without_upgrade_skill(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "project"
+            root.mkdir()
+
+            def specify(*args):
+                result = subprocess.run([os.environ.get("SPECIFY", "specify"), *args],
+                                        cwd=root, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            specify("init", "--here", "--integration", "codex",
+                    "--ignore-agent-tools", "--non-interactive")
+            specify("extension", "add", "--dev", str(REPO / "extension"))
+            archive = Path(temp) / "preset.zip"
+            subprocess.run([sys.executable, str(REPO / "scripts/package_preset.py"),
+                            "--zip", str(archive)], check=True)
+            with zipfile.ZipFile(archive) as package:
+                package.extractall(temp)
+            current = Path(temp) / "preset"
+            previous = Path(temp) / "previous"
+            shutil.copytree(current, previous)
+            (previous / "commands/upgrade.md").unlink()
+            manifest = previous / "preset.yml"
+            entry = ('    - type: "command"\n      name: "speckit.upgrade"\n'
+                     '      file: "commands/upgrade.md"\n      strategy: "replace"\n')
+            self.assertIn(entry, manifest.read_text())
+            manifest.write_text(manifest.read_text().replace(entry, ""))
+            specify("preset", "add", "--dev", str(previous))
+            skills = root / ".agents/skills"
+            upgrade = skills / "speckit-upgrade/SKILL.md"
+            self.assertFalse(upgrade.exists())
+            specify("preset", "update", "component-centric", "--dev", str(current))
+            self.assertIn("specify self check", upgrade.read_text())
+            self.assertIn("Architecture Review Gate", (skills / "speckit-plan/SKILL.md").read_text())
+
     def test_copilot_install_and_composition(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "project"
@@ -80,6 +116,8 @@ class InstallTest(unittest.TestCase):
             self.assertLess(plan.index("Stage A"), plan.index("Stage B"))
             for name in ("design", "impact", "discover", "verify"):
                 self.assertTrue((skills / f"speckit-cc-architecture-{name}/SKILL.md").is_file())
+            upgrade = skills / "speckit-upgrade/SKILL.md"
+            self.assertIn("specify self check", upgrade.read_text())
             change = (skills / "speckit-change/SKILL.md").read_text()
             self.assertFalse((skills / "speckit-cc-architecture-change").exists())
             self.assertNotIn("__SPECKIT_COMMAND_", change)
@@ -135,6 +173,13 @@ class InstallTest(unittest.TestCase):
             archive = Path(temp) / "preset.zip"
             subprocess.run([sys.executable, str(REPO / "scripts/package_preset.py"),
                             "--zip", str(archive)], check=True)
+            # This disposable fixture has only known preset overrides.
+            specify("integration", "upgrade", "copilot", "--force")
+            specify("preset", "update", "component-centric", "--dev", str(dev_package))
+            check_constitution_installation()
+            self.assertIn("specify self check", upgrade.read_text())
+            self.assertIn("Architecture Review Gate", (skills / "speckit-plan/SKILL.md").read_text())
+
             specify("preset", "remove", "component-centric")
             handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=temp)
             with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -147,6 +192,8 @@ class InstallTest(unittest.TestCase):
                     server.shutdown()
                     thread.join()
             check_constitution_installation()
+            self.assertIn("specify self check", upgrade.read_text())
+            self.assertIn("Architecture Review Gate", (skills / "speckit-plan/SKILL.md").read_text())
 
 
 if __name__ == "__main__":
