@@ -35,8 +35,26 @@ class BundleTest(unittest.TestCase):
                     "extensions:cc-architecture": version, "presets:component-centric": version,
                     "workflows:component-feature": version})
                 skills = project / folder / "skills"
-                for name in ("upgrade", "change", "cc-architecture-verify"):
+                for name in ("upgrade", "change", "reconcile", "cc-architecture-verify"):
                     self.assertTrue((skills / f"speckit-{name}/SKILL.md").is_file())
+                skill = (skills / "speckit-reconcile/SKILL.md").read_text()
+                self.assertIn("name: speckit-reconcile", skill)
+                prefix = "$" if agent == "codex" else "/"
+                for stage in ("change", "analyze", "converge"):
+                    self.assertIn(f"{prefix}speckit-{stage}", skill)
+                self.assertNotIn("__SPECKIT_COMMAND_", skill)
+                for name in ("reconcile.py", "reconcile_plan.py"):
+                    helper = Path(".specify/presets/component-centric/scripts") / name
+                    self.assertIn(str(helper), skill)
+                    self.assertEqual((project / helper).read_bytes(),
+                                     (ROOT / "preset/scripts" / name).read_bytes())
+                subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+                (project / "example.txt").write_text("local change")
+                output = subprocess.check_output([sys.executable, "-B",
+                                                  ".specify/presets/component-centric/scripts/reconcile.py",
+                                                  "--dry-run"], cwd=project)
+                self.assertIn({"status": "?", "path": "example.txt"},
+                              json.loads(output)["changes"]["untracked"])
                 self.assertIn("Architecture Review Gate", (skills / "speckit-plan/SKILL.md").read_text())
                 constitution = state / "memory/constitution.md"
                 constitution.write_text("Keep project governance.")

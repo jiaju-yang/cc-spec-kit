@@ -81,7 +81,9 @@ switch branches, stash, reset, or initialize over the project.
 
 Compare versions, Git diff and file inventories with the baseline. Verify that specs,
 architecture records, constitution, custom configuration and unrelated files are
-unchanged. Check that the generated change and upgrade skills resolve, the plan retains
+unchanged. Check that the generated change and upgrade skills resolve and, for targets
+providing speckit.reconcile, that the short reconcile skill and both referenced preset
+Python helpers match the staged package. Check that the plan retains
 the Architecture Review Gate, `specify preset resolve plan-template` selects component-centric
 and `specify workflow info component-feature` retains review gates when installed.
 

@@ -28,13 +28,13 @@ def main():
            for source in (PRESET, PRINCIPLES)):
         parser.error("output must be outside the preset and principles directories")
     if args.dir:
-        shutil.copytree(PRESET, destination)
+        shutil.copytree(PRESET, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         shutil.copytree(PRINCIPLES, destination / "principles")
     else:
         with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED) as archive:
             for source, prefix in ((PRESET, Path("preset")), (PRINCIPLES, Path("preset/principles"))):
                 for path in sorted(source.rglob("*")):
-                    if path.is_file():
+                    if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
                         archive.write(path, prefix / path.relative_to(source))
 
 

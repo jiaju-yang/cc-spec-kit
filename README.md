@@ -9,6 +9,9 @@ commands; the extension adds the design, discovery, impact and verification
 skills, the artifact templates and a deterministic checker; the workflow
 connects them with human review gates.
 
+For incremental work, start with `/speckit-change` for a requested outcome or
+[`/speckit-reconcile`](#reconciling-existing-implementation) for code already changed.
+
 ## Status and boundaries
 
 Early prototype, tested locally with Specify CLI **1.4.8**, Python 3.11 and
@@ -36,10 +39,10 @@ uv tool install --from 'git+https://github.com/github/spec-kit.git@v1.4.8' speci
 
 ### Recommended installation
 
-[v0.5.0 release](https://github.com/jiaju-yang/cc-spec-kit/releases/tag/v0.5.0)
+[v0.6.0 release](https://github.com/jiaju-yang/cc-spec-kit/releases/tag/v0.6.0)
 includes a single executable ZIP containing the architecture extension, the
 component-centric preset and the component-feature workflow. It also installs
-`/speckit-change` and `/speckit-upgrade`.
+`/speckit-change`, `/speckit-reconcile` and `/speckit-upgrade`.
 
 Run the following in the **target project directory** on macOS or Linux.
 The installer uses the current directory and leaves the ZIP outside the project.
@@ -48,23 +51,23 @@ The checksum check must pass before Python runs the installer.
 ```sh
 (
   set -eu
-  BASE=https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.5.0
-  ZIP=cc-spec-kit-0.5.0.zip
+  BASE=https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.6.0
+  ZIP=cc-spec-kit-0.6.0.zip
   DEST=$(mktemp -d)
   curl -fsSL "$BASE/$ZIP" -o "$DEST/$ZIP"
   curl -fsSL "$BASE/SHA256SUMS" -o "$DEST/SHA256SUMS"
-  (cd "$DEST" && grep '  cc-spec-kit-0[.]5[.]0[.]zip$' SHA256SUMS | shasum -a 256 -c -)
+  (cd "$DEST" && grep '  cc-spec-kit-0[.]6[.]0[.]zip$' SHA256SUMS | shasum -a 256 -c -)
   python3 "$DEST/$ZIP" --integration codex
   specify bundle list
 )
 ```
 
-Look for `cc-spec-kit v0.5.0` with three components. Run
+Look for `cc-spec-kit v0.6.0` with three components. Run
 `specify workflow info component-feature` to inspect the review gates.
 
 To build from source, run `python3 scripts/package_bundle.py` in this repository.
 Then change to the target project and run
-`python3 /path/to/cc-spec-kit/dist/cc-spec-kit-0.5.0.zip --integration codex`.
+`python3 /path/to/cc-spec-kit/dist/cc-spec-kit-0.6.0.zip --integration codex`.
 
 Use `--integration copilot` for Copilot. Omitting the flag keeps the project's
 active integration or defaults to Codex for new projects. Install the agent
@@ -88,7 +91,7 @@ the same release. The workflow is
 optional for manual delivery. Install the extension before the preset.
 
 ```sh
-BASE=https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.5.0
+BASE=https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.6.0
 specify extension add cc-architecture --from "$BASE/extension.zip"
 specify preset add --from "$BASE/preset.zip"
 specify workflow add component-feature --from "$BASE/workflow.zip"
@@ -109,13 +112,21 @@ installed directly. These commands copy files; they do not watch the clone.
 
 ## Upgrade an existing project
 
+**From v0.5.0:** use `/speckit-upgrade --check` and review the proposed
+v0.6.0 package replacements before `/speckit-upgrade --apply`. No feature or
+registry migration is needed. After upgrading, check
+`speckit-reconcile/SKILL.md` under `.github/skills/` (Copilot) or `.agents/skills/`
+(Codex), and both `reconcile*.py` helpers in `.specify/presets/component-centric/scripts/`.
+The bundle installer checks the generated skill for those integrations; it will
+not overwrite differing packages. No new dependencies or separate extension command.
+
 The ZIP installer stops when it finds a different package version. For a v0.4.0
 project, back up the installed packages and generated skills, review local edits,
 then install the new preset to make `/speckit-upgrade` available. Preserve the
 existing `--priority` if customized.
 
 ```sh
-specify preset update component-centric --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.5.0/preset.zip
+specify preset update component-centric --from https://github.com/jiaju-yang/cc-spec-kit/releases/download/v0.6.0/preset.zip
 ```
 
 Run the checks below in your coding agent. Align the extension and workflow
@@ -417,6 +428,52 @@ after resolving a question or recording the required architecture approval.
 Review the reported task delta, then run `/speckit-analyze`, `/speckit-implement`
 and `/speckit-converge` against the reported feature.
 
+## Reconciling existing implementation
+
+Implementation changes are evidence of change, not automatic approval of requirements.
+Use this standalone skill in the consumer Git repository, not as a step of
+`component-feature` (which proceeds to implementation). Examples:
+
+```text
+/speckit-reconcile 554dc7d
+/speckit-reconcile 554dc7d 3e2bc6e
+/speckit-reconcile abc123..def456
+/speckit-reconcile --working-tree
+/speckit-reconcile --base main
+/speckit-reconcile --dry-run 554dc7d 3e2bc6e
+These changes introduce local deployment support and improve disabled dashboard controls.
+```
+
+Use one selector. Commit lists select just those first-parent deltas, not the
+commits between them. `A..B` selects B's history excluding A's history. `--base`
+compares HEAD with the unique merge base of a local or remote-tracking branch.
+Use hashes or simple refs, not revision expressions. Historical analysis needs
+complete history. Without a selector, inspect staged, unstaged and relevant
+nonignored untracked paths; a clean tree requires explicit scope. Invalid or
+mixed selectors stop, never fall back. Put optional context on subsequent lines
+or after ` -- ` on a single line. Prefix any selector with `--dry-run` for a
+report only. In Codex use the corresponding skill picker or `$speckit-reconcile`.
+
+The metadata helper reports paths, exact renames and HEAD object comparisons,
+not patches. The agent checks safe hunks, edited moves, current behavior,
+subsequent reversals, ownership and existing evidence. It follows the same
+impact, amendment, approval, checklist and task gates as `/speckit-change`.
+Only confirmed deltas can change specs. A deployment refinement may need only
+operational docs and verification; a restored bug needs no new requirement.
+Incompatible contracts, ownership, governance, security and business decisions
+require human review. The ID preview helper reuses `[reconcile:kind.slug]`
+markers; matching unmarked history and assessing intent remain agent work.
+
+Review the inventory, classifications, findings, proposed/applied artifacts,
+remaining tasks, checks and next step. `/speckit-analyze` is read-only;
+`/speckit-implement` executes outstanding tasks only when ready, and
+`/speckit-converge` checks final consistency and may append missing work, so it
+is not a read-only check or a prerequisite for a no-op.
+Reconciliation runs none of the implementation or deployment workflow. It
+must not change source, tests, deployment configuration, Git state or live
+systems. Only affected planning and evidence artifacts may be edited. These
+are agent instructions, not an execution sandbox.
+
 ## Changing approved architecture
 
 A new requirement may introduce a component, a changed requirement may alter a
@@ -495,9 +552,11 @@ python3 -m unittest discover -s tests -p 'test_check.py' -v
 python3 -m unittest discover -s tests -p 'test_architecture_workflow.py' -v
 python3 -m unittest discover -s tests -p 'test_checker_hardening.py' -v
 python3 -m unittest discover -s tests -p 'test_package.py' -v
+python3 -m unittest discover -s tests -p 'test_reconcile.py' -v
 python3 -m unittest discover -s examples/cart/tests -v
 python3 extension/scripts/check.py --root examples/cart --impact specs/002-cart-discount/impact.json --principles principles
 python3 tests/test_install.py  # requires specify 1.4.8 on PATH
+python3 tests/test_bundle.py   # builds and installs a temporary ZIP
 ```
 
 - `test_check.py`: registry, impact and path diagnostics.
@@ -516,6 +575,9 @@ python3 tests/test_install.py  # requires specify 1.4.8 on PATH
 - `test_install.py` initializes a temporary project, checks development and ZIP
   installs, rendered Copilot skills and the workflow gates with a stub agent. It
   does not invoke a real AI agent or verify an AI-generated constitution.
+- `test_reconcile.py` exercises real temporary Git histories, read-only helpers,
+  ID reuse, gates and cart regressions. The agent must still interpret evidence
+  and author edits. See [semantic acceptance cases](tests/reconcile-scenarios.md).
 
 Relevant upstream references: [preset authoring](https://github.com/github/spec-kit/blob/v1.4.8/docs/presets/developing.md),
 [extensions](https://github.com/github/spec-kit/blob/v1.4.8/docs/extensions/developing.md),

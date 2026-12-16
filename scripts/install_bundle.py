@@ -22,11 +22,12 @@ def initialize(integration):
         active = info.get("default_integration") or info.get("integration")
         if not active or (integration and integration != active):
             raise SystemExit(f"Project integration is {active!r}. Check 'specify integration list'.")
-        return
+        return active
     args = ["init", "--here", "--integration", integration or "codex", "--ignore-agent-tools"]
     if not any(Path.cwd().iterdir()):
         args.append("--non-interactive")
     specify(*args)
+    return integration or "codex"
 
 
 def install(root):
@@ -62,8 +63,13 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         with zipfile.ZipFile(sys.argv[0]) as archive:
             archive.extractall(temp)
-        initialize(args.integration)
+        active = initialize(args.integration)
         install(Path(temp))
+        folder = {"codex": ".agents", "copilot": ".github"}.get(active)
+        if folder:
+            skill = Path(folder) / "skills/speckit-reconcile/SKILL.md"
+            if not skill.is_file() or "component-centric/scripts/reconcile.py" not in skill.read_text():
+                raise SystemExit(f"Missing or stale {skill}. Review overrides and reapply the packaged preset.")
 
 
 if __name__ == "__main__":

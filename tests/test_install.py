@@ -17,7 +17,12 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 class InstallTest(unittest.TestCase):
-    def test_codex_upgrade_from_preset_without_upgrade_skill(self):
+    def test_upgrade_from_preset_without_new_skills(self):
+        for integration, folder in (("codex", ".agents"), ("copilot", ".github")):
+            with self.subTest(integration=integration):
+                self.check_upgrade(integration, folder)
+
+    def check_upgrade(self, integration, folder):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "project"
             root.mkdir()
@@ -27,7 +32,7 @@ class InstallTest(unittest.TestCase):
                                         cwd=root, text=True, capture_output=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-            specify("init", "--here", "--integration", "codex",
+            specify("init", "--here", "--integration", integration,
                     "--ignore-agent-tools", "--non-interactive")
             specify("extension", "add", "--dev", str(REPO / "extension"))
             archive = Path(temp) / "preset.zip"
@@ -38,17 +43,26 @@ class InstallTest(unittest.TestCase):
             current = Path(temp) / "preset"
             previous = Path(temp) / "previous"
             shutil.copytree(current, previous)
-            (previous / "commands/upgrade.md").unlink()
+            shutil.rmtree(previous / "scripts")
             manifest = previous / "preset.yml"
-            entry = ('    - type: "command"\n      name: "speckit.upgrade"\n'
-                     '      file: "commands/upgrade.md"\n      strategy: "replace"\n')
-            self.assertIn(entry, manifest.read_text())
-            manifest.write_text(manifest.read_text().replace(entry, ""))
+            for name in ("upgrade", "reconcile"):
+                (previous / f"commands/{name}.md").unlink()
+                entry = (f'    - type: "command"\n      name: "speckit.{name}"\n'
+                         f'      file: "commands/{name}.md"\n      strategy: "replace"\n')
+                self.assertIn(entry, manifest.read_text())
+                manifest.write_text(manifest.read_text().replace(entry, ""))
             specify("preset", "add", "--dev", str(previous))
-            skills = root / ".agents/skills"
+            skills = root / folder / "skills"
             upgrade = skills / "speckit-upgrade/SKILL.md"
+            reconcile = skills / "speckit-reconcile/SKILL.md"
+            self.assertFalse(reconcile.exists())
             self.assertFalse(upgrade.exists())
             specify("preset", "update", "component-centric", "--dev", str(current))
+            self.assertIn("Implementation changes are evidence", reconcile.read_text())
+            self.assertIn("speckit-cc-architecture-verify", reconcile.read_text())
+            self.assertNotIn("__SPECKIT_COMMAND_", reconcile.read_text())
+            for helper in ("reconcile.py", "reconcile_plan.py"):
+                self.assertTrue((root / ".specify/presets/component-centric/scripts" / helper).is_file())
             self.assertIn("specify self check", upgrade.read_text())
             self.assertIn("Architecture Review Gate", (skills / "speckit-plan/SKILL.md").read_text())
 

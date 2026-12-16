@@ -2,7 +2,7 @@ schema_version: "1.0"
 bundle:
   id: "cc-spec-kit"
   name: "Component-Centric Spec Kit"
-  version: "0.5.0"
+  version: "0.6.0"
   role: "Software engineer"
   description: "Component architecture, traceable feature delivery and human review gates"
   author: "jiaju-yang"
@@ -12,12 +12,12 @@ requires:
 provides:
   extensions:
     - id: "cc-architecture"
-      version: "0.5.0"
+      version: "0.6.0"
   presets:
     - id: "component-centric"
       priority: 10
       strategy: "wrap"
-      version: "0.5.0"
+      version: "0.6.0"
   workflows:
     - id: "component-feature"
-      version: "0.5.0"
+      version: "0.6.0"

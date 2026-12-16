@@ -13,7 +13,8 @@ EXTENSION = REPO / "extension"
 CHECK = REPO / "extension/scripts/check.py"
 CHECKLIST = REPO / "extension/scripts/checklist.py"
 STRATEGIES = {"replace", "prepend", "append", "wrap", "replace-section"}
-CORE_COMMANDS = {"PLAN", "TASKS", "SPECIFY", "CLARIFY", "IMPLEMENT", "CHECKLIST", "CONSTITUTION", "ANALYZE"}
+CORE_COMMANDS = {"PLAN", "TASKS", "SPECIFY", "CLARIFY", "IMPLEMENT", "CHECKLIST", "CONSTITUTION",
+                 "ANALYZE", "CONVERGE"}
 INSTALLED = ".specify/extensions/cc-architecture/"
 # Spec Kit rewrites bare scripts/, memory/ and templates/ references in command bodies.
 PROJECT_REWRITE = re.compile(
@@ -89,7 +90,8 @@ class ManifestTests(unittest.TestCase):
     def test_every_lifecycle_command_is_extended_without_a_new_architecture_command(self):
         names = {item["name"] for item in contributions() if item["type"] == "command"}
         self.assertEqual(names, {f"speckit.{name}" for name in
-                                 ("constitution", "specify", "plan", "tasks", "implement", "checklist", "change", "upgrade")})
+                                 ("constitution", "specify", "plan", "tasks", "implement", "checklist",
+                                  "change", "reconcile", "upgrade")})
         commands, files = extension_commands()
         self.assertEqual(sorted(commands), [f"speckit.cc-architecture.{name}" for name in
                                             ("design", "discover", "impact", "verify")])
@@ -179,6 +181,7 @@ class CommandTests(unittest.TestCase):
 
     def test_command_tokens_name_real_commands(self):
         commands, _ = extension_commands()
+        commands += [item["name"] for item in contributions() if item["type"] == "command"]
         known = CORE_COMMANDS | {name.removeprefix("speckit.").replace(".", "_").upper() for name in commands}
         for path in command_files():
             for token in re.findall(r"__SPECKIT_COMMAND_([A-Z][A-Z0-9_-]*)__", read(path)):
